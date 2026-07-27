@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}EduPlatform - Asosiy Sahifa{% endblock %}
+
+{% block content %}
+<div class="hero-banner">
+    <h1>Bilim va Freelance Birlashgan Makon</h1>
+    <p style="font-size: 1.15rem; margin-bottom: 2rem; max-width: 800px; margin-left: auto; margin-right: auto;">
+        EduPlatform orqali zamonaviy IT-kurslarni o'rganing, bilimingizni sinang va freelance buyurtmalar orqali real daromad toping. Barcha jarayonlar to'liq avtomatlashtirilgan va qulay.
+    </p>
+    {% if not user %}
+        <div style="display: flex; gap: 1rem; justify-content: center;">
+            <a href="/login?tab=register" class="btn btn-primary btn-lg">
+                <i class="fa-solid fa-user-plus"></i> Hozir a'zo bo'ling
+            </a>
+            <a href="/courses" class="btn btn-outline btn-lg">
+                <i class="fa-solid fa-book-open"></i> Kurslarni ko'rish
+            </a>
+        </div>
+    {% else %}
+        <div style="display: flex; gap: 1rem; justify-content: center; align-items: center;">
+            <span style="font-size: 1.1rem; color: var(--text-secondary);">
+                Xush kelibsiz, <strong>{{ user.username }}</strong>!
+            </span>
+            <a href="/profile" class="btn btn-secondary">
+                <i class="fa-solid fa-gauge"></i> Shaxsiy Kabinet
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="lbl">Jami kurslar</div>
+        <div class="val">{{ stats.total_courses }} ta</div>
+    </div>
+    <div class="stat-card">
+        <div class="lbl">Freelancerlar</div>
+        <div class="val">{{ stats.total_resumes }} ta</div>
+    </div>
+    <div class="stat-card">
+        <div class="lbl">Ish o'rinlari</div>
+        <div class="val">{{ stats.total_jobs }} ta</div>
+    </div>
+    <div class="stat-card">
+        <div class="lbl">Foydalanuvchilar</div>
+        <div class="val">{{ stats.total_users }} ta</div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 4rem;">
+    <!-- Info Card 1 -->
+    <div class="glass-card">
+        <h2 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.75rem;">
+            <i class="fa-solid fa-rocket" style="color: #a78bfa;"></i> Kurslar va O'rganish
+        </h2>
+        <p style="margin-bottom: 1.5rem;">
+            Bizning platformamizda bepul va pullik kurslar mavjud. Bepul kurslarning videolarini darhol tomosha qilishingiz mumkin. Pullik kurslar esa qulflangan holatda bo'lib, balansingizni to'ldirgan holda sotib olganingizdan so'ng ochiladi.
+        </p>
+        <a href="/courses" class="btn btn-primary">
+            Kurslarni o'rganish <i class="fa-solid fa-arrow-right"></i>
+        </a>
+    </div>
+
+    <!-- Info Card 2 -->
+    <div class="glass-card">
+        <h2 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.75rem;">
+            <i class="fa-solid fa-briefcase" style="color: #06b6d4;"></i> Freelance Hub
+        </h2>
+        <p style="margin-bottom: 1.5rem;">
+            Freelancerlar o'zlarining portfoliosi (rezume) va xizmatlarini reklama qilishlari, ish beruvchilar esa vakansiyalar va loyihalarni joylashtirishlari mumkin. O'quvchilar bu yerda bo'sh ish o'rinlarini ko'rib, buyurtmalar topish imkoniga ega.
+        </p>
+        <a href="/freelance" class="btn btn-secondary">
+            Freelance Hubga o'tish <i class="fa-solid fa-arrow-right"></i>
+        </a>
+    </div>
+</div>
+
+<!-- Featured Courses Section -->
+<div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+    <h2>Mashhur Kurslar</h2>
+    <a href="/courses" style="color: #a78bfa; font-weight: 600;">Barcha kurslar <i class="fa-solid fa-chevron-right"></i></a>
+</div>
+
+{% if featured_courses %}
+    <div class="grid-3">
+        {% for course in featured_courses %}
+            <div class="glass-card course-card">
+                <div class="course-thumbnail">
+                    {% if course.price == 0 %}
+                        <span class="course-badge free">Bepul</span>
+                    {% elif course.is_purchased %}
+                        <span class="course-badge purchased">Sotib olingan</span>
+                    {% else %}
+                        <span class="course-badge paid">Pullik</span>
+                    {% endif %}
+                    
+                    <div class="thumbnail-icon">
+                        {% if course.price == 0 or course.is_purchased %}
+                            <i class="fa-solid fa-play-circle" style="color: #10b981;"></i>
+                        {% else %}
+                            <i class="fa-solid fa-lock" style="color: #ef4444;"></i>
+                        {% endif %}
+                    </div>
+                </div>
+                <h3>{{ course.title }}</h3>
+                <p>{{ course.description[:100] }}{% if course.description|length > 100 %}...{% endif %}</p>
+                
+                <div class="course-footer">
+                    <div class="course-price {% if course.price == 0 %}free-text{% else %}paid-text{% endif %}">
+                        {% if course.price == 0 %}
+                            Bepul
+                        {% else %}
+                            {{ course.price }} so'm
+                        {% endif %}
+                    </div>
+                    
+                    {% set course_id = course.id %}
+                    {% set title = course.title|replace("'", "\\'")|replace('"', '\\"') %}
+                    {% set description = course.description|replace("'", "\\'")|replace('"', '\\"') %}
+                    {% set price = course.price %}
+                    {% set is_free = 1 if course.price == 0 else 0 %}
+                    {% set is_purchased = 1 if course.is_purchased else 0 %}
+                    {% set video_url = course.video_url|replace("'", "\\'")|replace('"', '\\"') %}
+                    {% set balance = user.balance if user else 0 %}
+                    {% set role = user.role if user else '' %}
+                    
+                    <button class="btn btn-outline" onclick="openCourseModal({{ course_id }}, '{{ title }}', '{{ description }}', {{ price }}, {{ is_free }}, {{ is_purchased }}, '{{ video_url }}', {{ balance }}, '{{ role }}')">
+                        {% if course.price == 0 or course.is_purchased %}
+                            <i class="fa-solid fa-circle-play"></i> Tomosha qilish
+                        {% else %}
+                            <i class="fa-solid fa-cart-shopping"></i> Sotib olish
+                        {% endif %}
+                    </button>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="glass-card" style="text-align: center; padding: 3rem;">
+        <i class="fa-solid fa-circle-info" style="font-size: 2.5rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
+        <p>Hozircha kurslar mavjud emas.</p>
+    </div>
+{% endif %}
+{% endblock %}

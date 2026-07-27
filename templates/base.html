@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EduPlatform - Zamonaviy Ta'lim{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- FontAwesome Icons for beautiful layout -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="/" class="logo">
+                <i class="fa-solid fa-graduation-cap"></i> Edu<span>Platform</span>
+            </a>
+            
+            <ul class="nav-links">
+                <li><a href="/" class="{% if active_page == 'home' %}active{% endif %}">Bosh sahifa</a></li>
+                <li><a href="/courses" class="{% if active_page == 'courses' %}active{% endif %}">Kurslar</a></li>
+                <li><a href="/freelance" class="{% if active_page == 'freelance' %}active{% endif %}">Freelance Hub</a></li>
+                {% if user %}
+                    <li><a href="/profile" class="{% if active_page == 'profile' %}active{% endif %}">Kabinet</a></li>
+                {% endif %}
+            </ul>
+            
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                {% if user %}
+                    <div class="user-badge">
+                        <i class="fa-regular fa-user"></i>
+                        <span>{{ user.username }}</span>
+                        {% if user.role == 'student' %}
+                            <span class="role-tag student">O'quvchi</span>
+                        {% elif user.role == 'teacher' %}
+                            <span class="role-tag">O'qituvchi</span>
+                        {% else %}
+                            <span class="role-tag freelancer">Freelancer</span>
+                        {% endif %}
+                        
+                        {% if user.role == 'student' %}
+                            <span class="balance-text">{{ user.balance }} so'm</span>
+                        {% endif %}
+                    </div>
+                    <a href="/api/auth/logout" class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                        <i class="fa-solid fa-sign-out-alt"></i> Chiqish
+                    </a>
+                {% else %}
+                    <a href="/login" class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                        <i class="fa-solid fa-sign-in-alt"></i> Kirish
+                    </a>
+                    <a href="/login?tab=register" class="btn btn-primary" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                        Ro'yxatdan o'tish
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Global Course Details / Video Player Modal -->
+    <div class="modal-overlay" id="course-modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeCourseModal()">&times;</button>
+            <div id="modal-body-content">
+                <!-- JavaScript injected content -->
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 EduPlatform. Barcha huquqlar himoyalangan. Asinxron FastAPI tizimi.</p>
+    </footer>
+
+    <script src="/static/js/main.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

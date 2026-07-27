@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+aiosqlite
+jinja2
+python-multipart
+pyjwt
+bcrypt

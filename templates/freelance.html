@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}EduPlatform - Freelance Hub{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2.5rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.5rem;">
+    <div>
+        <h1 style="background: linear-gradient(to right, #fff, #94a3b8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5rem;">
+            Freelance Hub
+        </h1>
+        <p>Ish beruvchilar uchun bo'sh ish o'rinlari va freelancerlar uchun o'z portfeli va xizmatlarini reklama qilish markazi.</p>
+    </div>
+    
+    {% if user and user.role == 'freelancer' %}
+        <a href="/profile" class="btn btn-primary">
+            <i class="fa-solid fa-plus"></i> E'lon yoki Rezume joylash
+        </a>
+    {% endif %}
+</div>
+
+<!-- Tabs for Freelance Board -->
+<div class="tabs-container">
+    <div class="tabs-header">
+        <button class="tab-btn active" data-tab-group="freelance" data-tab-target="resumes-pane">
+            <i class="fa-solid fa-users"></i> Freelancerlar va Reklamalar
+        </button>
+        <button class="tab-btn" data-tab-group="freelance" data-tab-target="jobs-pane">
+            <i class="fa-solid fa-laptop-code"></i> Bo'sh ish o'rinlari (Loyihalar)
+        </button>
+    </div>
+
+    <!-- Resumes Pane -->
+    <div class="tab-pane active" id="resumes-pane" data-tab-group="freelance">
+        <div class="grid-2">
+            {% if resumes %}
+                {% for resume in resumes %}
+                    <div class="glass-card resume-card">
+                        <div class="card-meta">
+                            <span><i class="fa-regular fa-user"></i> {{ resume.freelancer_name }}</span>
+                            <span><i class="fa-regular fa-clock"></i> {{ resume.created_at[:10] }}</span>
+                        </div>
+                        <h3 style="margin-bottom: 0.5rem; color: #a78bfa;">{{ resume.title }}</h3>
+                        
+                        <div style="margin-bottom: 1rem;">
+                            {% for skill in resume.skills.split(',') %}
+                                {% if skill.strip() %}
+                                    <span class="badge badge-primary" style="margin-right: 0.25rem; margin-bottom: 0.25rem;">{{ skill.strip() }}</span>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        
+                        <p style="margin-bottom: 1.5rem; font-size: 0.92rem;">{{ resume.description }}</p>
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                            <span style="font-size: 0.9rem; color: var(--text-secondary);">
+                                Xizmat narxi: <strong style="color: #10b981;">{{ resume.hourly_rate }} so'm / soat</strong>
+                            </span>
+                            <a href="mailto:{{ resume.freelancer_name }}@example.com?subject=EduPlatform: Bog'lanish" class="btn btn-outline" style="padding: 0.4rem 1rem; font-size: 0.85rem;">
+                                <i class="fa-regular fa-envelope"></i> Bog'lanish
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="glass-card" style="grid-column: 1 / -1; text-align: center; padding: 4rem;">
+                    <i class="fa-solid fa-users-slash" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1.5rem;"></i>
+                    <h3>Hozircha freelancer e'lonlari yo'q</h3>
+                    <p style="margin-top: 0.5rem;">O'z portfoliosini joylashtirgan birinchi freelancer bo'ling!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Jobs Pane -->
+    <div class="tab-pane" id="jobs-pane" data-tab-group="freelance">
+        <div class="grid-2">
+            {% if jobs %}
+                {% for job in jobs %}
+                    <div class="glass-card job-card">
+                        <div class="card-meta">
+                            <span><i class="fa-solid fa-building-user"></i> {{ job.employer_name }}</span>
+                            <span><i class="fa-regular fa-calendar"></i> {{ job.created_at[:10] }}</span>
+                        </div>
+                        <h3 style="margin-bottom: 0.5rem; color: #06b6d4;">{{ job.title }}</h3>
+                        
+                        <p style="margin-bottom: 1.5rem; font-size: 0.92rem; min-height: 60px;">{{ job.description }}</p>
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                            <span style="font-size: 0.9rem; color: var(--text-secondary);">
+                                Loyiha budjeti: <strong style="color: #06b6d4;">{{ job.budget }} so'm</strong>
+                            </span>
+                            <a href="mailto:{{ job.employer_name }}@example.com?subject=EduPlatform: Loyiha bo'yicha" class="btn btn-outline" style="padding: 0.4rem 1rem; font-size: 0.85rem;">
+                                <i class="fa-solid fa-paper-plane"></i> Ariza topshirish
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="glass-card" style="grid-column: 1 / -1; text-align: center; padding: 4rem;">
+                    <i class="fa-solid fa-folder-open" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1.5rem;"></i>
+                    <h3>Hozircha bo'sh ish o'rinlari yo'q</h3>
+                    <p style="margin-top: 0.5rem;">Tez orada yangi loyihalar qo'shiladi.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

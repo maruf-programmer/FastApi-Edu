@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}EduPlatform - Shaxsiy Kabinet{% endblock %}
+
+{% block content %}
+<div class="profile-header">
+    <div class="profile-avatar">
+        {{ user.username[0]|upper }}
+    </div>
+    <div class="profile-info">
+        <h2>{{ user.username }}</h2>
+        <p style="color: var(--text-secondary);">
+            Rol: 
+            {% if user.role == 'student' %}
+                <strong style="color: #06b6d4;">O'quvchi (Student)</strong>
+            {% elif user.role == 'teacher' %}
+                <strong style="color: #7c3aed;">O'qituvchi (Teacher)</strong>
+            {% else %}
+                <strong style="color: #10b981;">Freelancer & Ish beruvchi</strong>
+            {% endif %}
+        </p>
+    </div>
+</div>
+
+{% if success %}
+    <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.75rem 1rem; border-radius: 8px; color: #34d399; font-size: 0.9rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-circle-check"></i> {{ success }}
+    </div>
+{% endif %}
+
+{% if error %}
+    <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); padding: 0.75rem 1rem; border-radius: 8px; color: #f87171; font-size: 0.9rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+        <i class="fa-solid fa-circle-exclamation"></i> {{ error }}
+    </div>
+{% endif %}
+
+<!-- STUDENT CABINET -->
+{% if user.role == 'student' %}
+    <div class="grid-2">
+        <!-- Balance Deposit -->
+        <div class="glass-card wallet-section">
+            <h3 style="margin-bottom: 1rem; color: #10b981; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fa-solid fa-wallet"></i> Hisob balansi
+            </h3>
+            <p style="font-size: 2rem; font-weight: 800; color: var(--text-primary); margin-bottom: 1.5rem;">
+                {{ user.balance }} <span style="font-size: 1.25rem; font-weight: 600; color: var(--text-secondary);">so'm</span>
+            </p>
+            
+            <form action="/api/billing/deposit" method="POST" style="border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                <div class="form-group">
+                    <label for="deposit-amount">Mablag' miqdori (so'm)</label>
+                    <input type="number" id="deposit-amount" name="amount" class="form-control" placeholder="Masalan: 50000" min="1000" required>
+                </div>
+                <button type="submit" class="btn btn-success" style="width: 100%;">
+                    <i class="fa-solid fa-circle-plus"></i> Hisobni to'ldirish (Simulyatsiya)
+                </button>
+            </form>
+        </div>
+
+        <!-- Purchased Courses -->
+        <div class="glass-card">
+            <h3 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fa-solid fa-graduation-cap" style="color: #7c3aed;"></i> Mening kurslarim
+            </h3>
+            
+            {% if purchased_courses %}
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    {% for course in purchased_courses %}
+                        <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 1rem; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                            <div>
+                                <h4 style="color: var(--text-primary); margin-bottom: 0.25rem;">{{ course.title }}</h4>
+                                <span style="font-size: 0.8rem; color: var(--text-muted);">Sotib olingan sana: {{ course.purchased_at[:10] }}</span>
+                            </div>
+                            
+                            {% set course_id = course.id %}
+                            {% set title = course.title|replace("'", "\\'")|replace('"', '\\"') %}
+                            {% set description = course.description|replace("'", "\\'")|replace('"', '\\"') %}
+                            {% set price = course.price %}
+                            {% set is_free = 1 if course.price == 0 else 0 %}
+                            {% set is_purchased = 1 %}
+                            {% set video_url = course.video_url|replace("'", "\\'")|replace('"', '\\"') %}
+                            {% set balance = user.balance %}
+                            {% set role = user.role %}
+                            
+                            <button class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.85rem;" onclick="openCourseModal({{ course_id }}, '{{ title }}', '{{ description }}', {{ price }}, {{ is_free }}, {{ is_purchased }}, '{{ video_url }}', {{ balance }}, '{{ role }}')">
+                                <i class="fa-solid fa-play"></i> Ko'rish
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                    <i class="fa-solid fa-book-open" style="font-size: 2.5rem; margin-bottom: 1rem; display: block;"></i>
+                    <p>Sizda hali sotib olingan kurslar yo'q.</p>
+                    <a href="/courses" class="btn btn-outline" style="margin-top: 1rem;">Kurslarni aylanib ko'rish</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+<!-- TEACHER CABINET -->
+{% elif user.role == 'teacher' %}
+    <div class="grid-2">
+        <!-- Create Course Form -->
+        <div class="glass-card">
+            <h3 style="margin-bottom: 1.5rem; color: #7c3aed; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fa-solid fa-circle-plus"></i> Yangi kurs yaratish
+            </h3>
+            
+            <form action="/api/courses" method="POST">
+                <div class="form-group">
+                    <label for="course-title">Kurs nomi</label>
+                    <input type="text" id="course-title" name="title" class="form-control" placeholder="Masalan: Asinxron FastAPI Dasturlash" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="course-desc">Kurs haqida qisqacha</label>
+                    <textarea id="course-desc" name="description" class="form-control" rows="3" placeholder="Kurs mazmuni va kimlarga mo'ljallanganligi haqida..." required></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="course-price">Kurs narxi (so'm) <span style="font-size: 0.8rem; color: var(--text-muted);">(0 - bepul kurs uchun)</span></label>
+                    <input type="number" id="course-price" name="price" class="form-control" placeholder="0" min="0" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="course-video">Video darslik havolasi (URL)</label>
+                    <input type="text" id="course-video" name="video_url" class="form-control" placeholder="Masalan: https://youtube.com/watch?v=..." required>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Kursni e'lon qilish
+                </button>
+            </form>
+        </div>
+
+        <!-- Created Courses List & Earnings -->
+        <div style="display: flex; flex-direction: column; gap: 2rem;">
+            <!-- Earnings Summary -->
+            <div class="glass-card" style="background: linear-gradient(135deg, rgba(124, 58, 237, 0.05) 0%, rgba(99, 102, 241, 0.05) 100%); border-color: rgba(124, 58, 237, 0.2);">
+                <h3 style="margin-bottom: 0.5rem; color: #a78bfa;"><i class="fa-solid fa-chart-line"></i> Umumiy daromad</h3>
+                <p style="font-size: 2.25rem; font-weight: 800; color: #10b981;">{{ total_earnings }} so'm</p>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">Sotilgan kurslaringizdan tushgan umumiy summa.</span>
+            </div>
+
+            <!-- List of Courses -->
+            <div class="glass-card" style="flex: 1;">
+                <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-list-check"></i> Mening yuklagan kurslarim</h3>
+                
+                {% if created_courses %}
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        {% for course in created_courses %}
+                            <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); padding: 1rem; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 1rem;">
+                                <div>
+                                    <h4 style="color: var(--text-primary); margin-bottom: 0.25rem;">{{ course.title }}</h4>
+                                    <span style="font-size: 0.85rem; color: var(--text-secondary);">
+                                        Narxi: 
+                                        {% if course.price == 0 %}
+                                            <strong style="color: #10b981;">Bepul</strong>
+                                        {% else %}
+                                            <strong>{{ course.price }} so'm</strong>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <span class="badge badge-success">{{ course.sales_count }} ta sotildi</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                        <i class="fa-solid fa-folder-open" style="font-size: 2.5rem; margin-bottom: 1rem; display: block;"></i>
+                        <p>Hozircha kurslar yaratmagansiz.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+<!-- FREELANCER / EMPLOYER CABINET -->
+{% else %}
+    <div class="tabs-container">
+        <!-- Inner Cabinet Tabs -->
+        <div class="tabs-header">
+            <button class="tab-btn active" data-tab-group="cabinet" data-tab-target="my-resume-pane">
+                <i class="fa-solid fa-address-card"></i> Mening Rezume / Reklamam
+            </button>
+            <button class="tab-btn" data-tab-group="cabinet" data-tab-target="my-jobs-pane">
+                <i class="fa-solid fa-list-check"></i> Mening Vakansiyalarim (Ishlar)
+            </button>
+        </div>
+
+        <!-- Resume Pane -->
+        <div class="tab-pane active" id="my-resume-pane" data-tab-group="cabinet">
+            <div class="grid-2">
+                <!-- Create/Update Resume Form -->
+                <div class="glass-card">
+                    <h3 style="margin-bottom: 1.5rem; color: #a78bfa;"><i class="fa-solid fa-pen-to-square"></i> Rezume yaratish yoki tahrirlash</h3>
+                    
+                    <form action="/api/freelance/resumes" method="POST">
+                        <div class="form-group">
+                            <label for="res-title">Sohangiz / Kasbingiz (Mutaxassislik)</label>
+                            <input type="text" id="res-title" name="title" class="form-control" placeholder="Masalan: Senior Python Developer" value="{{ my_resume.title if my_resume else '' }}" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="res-skills">Ko'nikmalaringiz (Vergul bilan ajrating)</label>
+                            <input type="text" id="res-skills" name="skills" class="form-control" placeholder="Python, FastAPI, Docker, Sqlite" value="{{ my_resume.skills if my_resume else '' }}" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="res-rate">Soatbay ish haqi (so'm)</label>
+                            <input type="number" id="res-rate" name="hourly_rate" class="form-control" placeholder="50000" value="{{ my_resume.hourly_rate if my_resume else '' }}" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="res-desc">O'zingiz va tajribangiz haqida batafsil</label>
+                            <textarea id="res-desc" name="description" class="form-control" rows="4" placeholder="Loyihalaringiz, tajribangiz va nimalar qila olishingiz haqida yozing..." required>{{ my_resume.description if my_resume else '' }}</textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                            <i class="fa-solid fa-save"></i> Rezumeni saqlash
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Display Current Resume -->
+                <div class="glass-card">
+                    <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-eye"></i> E'lon qilingan ko'rinishi</h3>
+                    
+                    {% if my_resume %}
+                        <div class="resume-card" style="padding: 1.5rem; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-left: 4px solid #7c3aed; border-radius: 8px;">
+                            <h4 style="color: #a78bfa; margin-bottom: 0.5rem; font-size: 1.15rem;">{{ my_resume.title }}</h4>
+                            
+                            <div style="margin-bottom: 0.75rem;">
+                                {% for skill in my_resume.skills.split(',') %}
+                                    {% if skill.strip() %}
+                                        <span class="badge badge-primary" style="margin-right: 0.25rem; margin-bottom: 0.25rem;">{{ skill.strip() }}</span>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            
+                            <p style="font-size: 0.9rem; margin-bottom: 1rem; color: var(--text-secondary); line-height: 1.5;">
+                                {{ my_resume.description }}
+                            </p>
+                            
+                            <div style="border-top: 1px solid var(--border-color); padding-top: 0.75rem; font-size: 0.85rem; color: var(--text-muted);">
+                                Soatbay stavka: <strong style="color: #10b981;">{{ my_resume.hourly_rate }} so'm / soat</strong>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                            <i class="fa-solid fa-address-card" style="font-size: 3rem; margin-bottom: 1rem; display: block;"></i>
+                            <p>Siz hali shaxsiy rezume reklamasini joylashtirmadingiz. Chapdagi formadan foydalanib yaratishingiz mumkin.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Jobs Pane -->
+        <div class="tab-pane" id="my-jobs-pane" data-tab-group="cabinet">
+            <div class="grid-2">
+                <!-- Create Vacancy Form -->
+                <div class="glass-card">
+                    <h3 style="margin-bottom: 1.5rem; color: #06b6d4;"><i class="fa-solid fa-folder-plus"></i> Yangi vakansiya (loyiha) qo'shish</h3>
+                    
+                    <form action="/api/freelance/jobs" method="POST">
+                        <div class="form-group">
+                            <label for="job-title">Loyiha / Ish nomi</label>
+                            <input type="text" id="job-title" name="title" class="form-control" placeholder="Masalan: Telegram bot yaratish kerak" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="job-budget">Loyiha budjeti (so'm)</label>
+                            <input type="number" id="job-budget" name="budget" class="form-control" placeholder="1000000" min="1000" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="job-desc">Loyiha talablari va tavsifi</label>
+                            <textarea id="job-desc" name="description" class="form-control" rows="4" placeholder="Loyihada nimalar qilinishi kerakligi, talablar va aloqa ma'lumotlarini qoldiring..." required></textarea>
+                        </div>
+
+                        <button type="submit" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">
+                            <i class="fa-solid fa-paper-plane"></i> Vakansiyani e'lon qilish
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Display Created Jobs -->
+                <div class="glass-card">
+                    <h3 style="margin-bottom: 1.5rem;"><i class="fa-solid fa-list"></i> E'lon qilgan vakansiyalaringiz</h3>
+                    
+                    {% if my_jobs %}
+                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                            {% for job in my_jobs %}
+                                <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-left: 4px solid #06b6d4; padding: 1.25rem; border-radius: 8px;">
+                                    <h4 style="color: #06b6d4; margin-bottom: 0.25rem;">{{ job.title }}</h4>
+                                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
+                                        {{ job.description[:100] }}{% if job.description|length > 100 %}...{% endif %}
+                                    </p>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted);">
+                                        <span>Budjet: <strong style="color: #22d3ee;">{{ job.budget }} so'm</strong></span>
+                                        <span>Yaratilgan: {{ job.created_at[:10] }}</span>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                            <i class="fa-solid fa-briefcase" style="font-size: 3rem; margin-bottom: 1rem; display: block;"></i>
+                            <p>Siz hali vakansiya yoki loyihalar joylashtirmadingiz.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

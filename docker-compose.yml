@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    container_name: edu_platform_app
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./database.db:/app/database.db
+    restart: always
